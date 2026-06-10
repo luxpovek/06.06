@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PIL Image Generator — Галерея</title>
+  <style>
+    :root {
+      --bg: #0d0d0f;
+      --surface: #16161a;
+      --surface2: #1e1e24;
+      --accent: #7c3aed;
+      --accent2: #06b6d4;
+      --accent3: #f59e0b;
+      --text: #e2e8f0;
+      --muted: #64748b;
+      --border: #2d2d3a;
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      min-height: 100vh;
+    }
+
+    /* ── HEADER ── */
+    header {
+      background: linear-gradient(135deg, #0d0d0f 0%, #1a0a2e 50%, #0d1a2e 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 2.5rem 2rem 2rem;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+    header::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse at 50% 0%, rgba(124,58,237,.25) 0%, transparent 70%);
+      pointer-events: none;
+    }
+    header h1 {
+      font-size: clamp(1.8rem, 5vw, 3rem);
+      font-weight: 800;
+      letter-spacing: -.03em;
+      background: linear-gradient(90deg, #a78bfa, #06b6d4);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      position: relative;
+    }
+    header p {
+      color: var(--muted);
+      margin-top: .5rem;
+      font-size: .95rem;
+      position: relative;
+    }
+
+    /* ── NAV TABS ── */
+    nav {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(13,13,15,.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: center;
+      gap: .25rem;
+      padding: .75rem 1rem;
+      flex-wrap: wrap;
+    }
+    nav button {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: .45rem 1.1rem;
+      border-radius: 999px;
+      cursor: pointer;
+      font-size: .88rem;
+      font-weight: 500;
+      transition: all .2s;
+    }
+    nav button:hover { border-color: var(--accent2); color: var(--accent2); }
+    nav button.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    /* ── MAIN CONTENT ── */
+    main { max-width: 1280px; margin: 0 auto; padding: 2rem 1rem 4rem; }
+
+    .section {
+      display: none;
+      animation: fadeIn .35s ease;
+    }
+    .section.visible { display: block; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      gap: .75rem;
+      margin-bottom: 1.5rem;
+    }
+    .section-header .icon {
+      width: 40px; height: 40px;
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.3rem;
+    }
+    .section-header h2 {
+      font-size: 1.4rem; font-weight: 700;
+    }
+    .section-header p { color: var(--muted); font-size: .9rem; }
+
+    /* ── GRID ── */
+    .grid {
+      display: grid;
+      gap: 1rem;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    }
+    .grid.wide { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+
+    /* ── CARD ── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease;
+    }
+    .card:hover {
+      transform: translateY(-5px) scale(1.01);
+      box-shadow: 0 16px 40px rgba(0,0,0,.5), 0 0 0 1px var(--accent);
+      border-color: var(--accent);
+    }
+    .card-img {
+      width: 100%;
+      aspect-ratio: 1;
+      object-fit: cover;
+      display: block;
+      background: var(--surface2);
+      transition: filter .22s;
+    }
+    .card:hover .card-img { filter: brightness(1.08); }
+    .card-info {
+      padding: .7rem .9rem;
+      border-top: 1px solid var(--border);
+    }
+    .card-info .label {
+      font-size: .82rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .card-info .tag {
+      display: inline-block;
+      margin-top: .3rem;
+      font-size: .72rem;
+      padding: .15rem .5rem;
+      border-radius: 999px;
+      background: var(--surface2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+
+    /* ── FILTER COMPARISON ── */
+    .compare-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: .75rem;
+    }
+
+    /* ── LIGHTBOX ── */
+    #lightbox {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,.88);
+      z-index: 999;
+      align-items: center;
+      justify-content: center;
+      backdrop-filter: blur(6px);
+      cursor: zoom-out;
+    }
+    #lightbox.open { display: flex; }
+    #lightbox img {
+      max-width: 90vw;
+      max-height: 88vh;
+      border-radius: var(--radius);
+      box-shadow: 0 30px 80px rgba(0,0,0,.7);
+    }
+    #lightbox-caption {
+      position: fixed;
+      bottom: 1.5rem;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(22,22,26,.9);
+      padding: .5rem 1.2rem;
+      border-radius: 999px;
+      font-size: .85rem;
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+    #lb-close {
+      position: fixed;
+      top: 1.2rem; right: 1.5rem;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      width: 38px; height: 38px;
+      border-radius: 50%;
+      font-size: 1.1rem;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: background .2s;
+    }
+    #lb-close:hover { background: var(--accent); }
+
+    /* ── FOOTER ── */
+    footer {
+      text-align: center;
+      padding: 2rem;
+      color: var(--muted);
+      font-size: .8rem;
+      border-top: 1px solid var(--border);
+    }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 500px) {
+      .grid { grid-template-columns: repeat(2, 1fr); }
+      .compare-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>🎨 PIL Image Generator</h1>
+  <p>Практическая работа — программная генерация изображений с Pillow</p>
+</header>
+
+<nav>
+  <button class="active" onclick="showSection('memes', this)">🃏 Мемы</button>
+  <button onclick="showSection('textures', this)">🗺️ Текстуры</button>
+  <button onclick="showSection('avatars', this)">👤 Аватары</button>
+  <button onclick="showSection('filters', this)">🎞️ Фильтры</button>
+</nav>
+
+<main>
+
+  <!-- ── МЕМЫ ── -->
+  <section id="memes" class="section visible">
+    <div class="section-header">
+      <div class="icon" style="background:#1a0a2e;">🃏</div>
+      <div>
+        <h2>Мем-генератор</h2>
+        <p>Классика, deep fried, случайные фразы, демотиваторы, ретро-форум</p>
+      </div>
+    </div>
+    <div class="grid wide">
+      <div class="card" onclick="openLB('images/meme_classic.png','Классический мем')">
+        <img class="card-img" src="images/meme_classic.png" alt="Классический мем">
+        <div class="card-info"><div class="label">Классический мем</div><span class="tag">белый текст + обводка</span></div>
+      </div>
+      <div class="card" onclick="openLB('images/meme_deepfried.png','Deep Fried мем')">
+        <img class="card-img" src="images/meme_deepfried.png" alt="Deep fried">
+        <div class="card-info"><div class="label">Deep Fried</div><span class="tag">шум + насыщенность × 3</span></div>
+      </div>
+      <div class="card" onclick="openLB('images/meme_random.png','Случайная фраза')">
+        <img class="card-img" src="images/meme_random.png" alt="Random phrase">
+        <div class="card-info"><div class="label">Случайная фраза</div><span class="tag">из пула шаблонов</span></div>
+      </div>
+      <div class="card" onclick="openLB('images/meme_demotivator.png','Демотиватор')">
+        <img class="card-img" src="images/meme_demotivator.png" alt="Demotivator">
+        <div class="card-info"><div class="label">Демотиватор</div><span class="tag">чёрная рамка + заголовок</span></div>
+      </div>
+      <div class="card" onclick="openLB('images/meme_retro.png','Ретро-форум')">
+        <img class="card-img" src="images/meme_retro.png" alt="Retro forum">
+        <div class="card-info"><div class="label">Ретро-форум 2003</div><span class="tag">3D-тень + золото</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── ТЕКСТУРЫ ── -->
+  <section id="textures" class="section">
+    <div class="section-header">
+      <div class="icon" style="background:#0a1a2e;">🗺️</div>
+      <div>
+        <h2>Процедурные текстуры</h2>
+        <p>Всё создано попиксельно — без готовых изображений</p>
+      </div>
+    </div>
+    <div class="grid">
+      <div class="card" onclick="openLB('images/tex_checkerboard.png','Шахматная доска')">
+        <img class="card-img" src="images/tex_checkerboard.png" alt="Checkerboard">
+        <div class="card-info"><div class="label">Шахматная доска</div><span class="tag">(x//cell + y//cell) % 2</span></div>
+      </div>
+      <div class="card" onclick="openLB('images/tex_gradient.png','Градиент')">
+        <img class="card-img" src="images/tex_gradient.png" alt="Gradient">
+        <div class="card-info"><div class="label">4-угловой градиент</div><span class="tag">билинейная интерполяция</span></div>
+      </div>
+      <div class="card" onclick="openLB('images/tex_grid.png','Сетка')">
+        <img class="card-img" src="images/tex_grid.png" alt="Grid">
+        <div class="card-info"><div class="label">Клетчатая сетка</div><span class="tag">x % cell &lt; line_w</span></div>
+      </div>
+      <div class="card" onclick="openLB('images/tex_starfield.png','Звёздное небо')">
+        <img class="card-img" src="images/tex_starfield.png" alt="Starfield">
+        <div class="card-info"><div class="label">Звёздное небо</div><span class="tag">случайные звёзды + туманности</span></div>
+      </div>
+      <div class="card" onclick="openLB('images/tex_cyberpunk.png','Киберпанк-сетка')">
+        <img class="card-img" src="images/tex_cyberpunk.png" alt="Cyberpunk">
+        <div class="card-info"><div class="label">Киберпанк-сетка</div><span class="tag">перспектива + неон</span></div>
+      </div>
+      <div class="card" onclick="openLB('images/tex_dungeon.png','Dungeon Map')">
+        <img class="card-img" src="images/tex_dungeon.png" alt="Dungeon">
+        <div class="card-info"><div class="label">Dungeon Map</div><span class="tag">процедурная генерация комнат</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── АВАТАРЫ ── -->
+  <section id="avatars" class="section">
+    <div class="section-header">
+      <div class="icon" style="background:#1a1a0a;">👤</div>
+      <div>
+        <h2>Генератор аватарок</h2>
+        <p>6 стилей × 3 набора инициалов = 18 аватарок</p>
+      </div>
+    </div>
+
+    <h3 style="color:var(--muted);font-size:.85rem;margin-bottom:.75rem;text-transform:uppercase;letter-spacing:.08em;">АП</h3>
+    <div class="grid" style="margin-bottom:1.5rem">
+      <div class="card" onclick="openLB('images/avatar_basic_АП.png','Базовый — АП')"><img class="card-img" src="images/avatar_basic_АП.png" alt=""><div class="card-info"><div class="label">Базовый</div><span class="tag">АП</span></div></div>
+      <div class="card" onclick="openLB('images/avatar_cyberpunk_АП.png','Cyberpunk — АП')"><img class="card-img" src="images/avatar_cyberpunk_АП.png" alt=""><div class="card-info"><div class="label">Cyberpunk</div><span class="tag">АП</span></div></div>
+      <div class="card" onclick="openLB('images/avatar_pixel_АП.png','Pixel Art — АП')"><img class="card-img" src="images/avatar_pixel_АП.png" alt=""><div class="card-info"><div class="label">Pixel Art</div><span class="tag">АП</span></div></div>
+      <div class="card" onclick="openLB('images/avatar_rpg_АП.png','RPG Guild — АП')"><img class="card-img" src="images/avatar_rpg_АП.png" alt=""><div class="card-info"><div class="label">RPG Guild</div><span class="tag">АП</span></div></div>
+      <div class="card" onclick="openLB('images/avatar_magic_АП.png','Магический — АП')"><img class="card-img" src="images/avatar_magic_АП.png" alt=""><div class="card-info"><div class="label">Магические символы</div><span class="tag">АП</span></div></div>
+      <div class="card" onclick="openLB('images/avatar_minimal_АП.png','Минимализм — АП')"><img class="card-img" src="images/avatar_minimal_АП.png" alt=""><div class="card-info"><div class="label">Минимализм</div><span class="tag">АП</span></div></div>
+    </div>
+
+    <h3 style="color:var(--muted);font-size:.85rem;margin-bottom:.75rem;text-transform:uppercase;letter-spacing:.08em;">JD</h3>
+    <div class="grid" style="margin-bottom:1.5rem">
+      <div class="card" onclick="openLB('images/avatar_basic_JD.png','Базовый — JD')"><img class="card-img" src="images/avatar_basic_JD.png" alt=""><div class="card-info"><div class="label">Базовый</div><span class="tag">JD</span></div></div>
+      <div class="card" onclick="openLB('images/avatar_cyberpunk_JD.png','Cyberpunk — JD')"><img class="card-img" src="images/avatar_cyberpunk_JD.png" alt=""><div class="card-info"><div class="label">Cyberpunk</div><span class="tag">JD</span></div></div>
+      <div class="card" onclick="openLB('images/avatar_pixel_JD.png','Pixel Art — JD')"><img class="card-img" src="images/avatar_pixel_JD.png" alt=""><div class="card-info"><div class="label">Pixel Art</div><span class="tag">JD</span></div></div>
+      <div class="card" onclick="openLB('images/avatar_rpg_JD.png','RPG Guild — JD')"><img class="card-img" src="images/avatar_rpg_JD.png" alt=""><div class="card-info"><div class="label">RPG Guild</div><span class="tag">JD</span></div></div>
+      <div class="card" onclick="openLB('images/avatar_magic_JD.png','Магический — JD')"><img class="card-img" src="images/avatar_magic_JD.png" alt=""><div class="card-info"><div class="label">Магические символы</div><span class="tag">JD</span></div></div>
+      <div class="card" onclick="openLB('images/avatar_minimal_JD.png','Минимализм — JD')"><img class="card-img" src="images/avatar_minimal_JD.png" alt=""><div class="card-info"><div class="label">Минимализм</div><span class="tag">JD</span></div></div>
+    </div>
+
+    <h3 style="color:var(--muted);font-size:.85rem;margin-bottom:.75rem;text-transform:uppercase;letter-spacing:.08em;">МС</h3>
+    <div class="grid">
+      <div class="card" onclick="openLB('images/avatar_basic_МС.png','Базовый — МС')"><img class="card-img" src="images/avatar_basic_МС.png" alt=""><div class="card-info"><div class="label">Базовый</div><span class="tag">МС</span></div></div>
+      <div class="card" onclick="openLB('images/avatar_cyberpunk_МС.png','Cyberpunk — МС')"><img class="card-img" src="images/avatar_cyberpunk_МС.png" alt=""><div class="card-info"><div class="label">Cyberpunk</div><span class="tag">МС</span></div></div>
+      <div class="card" onclick="openLB('images/avatar_pixel_МС.png','Pixel Art — МС')"><img class="card-img" src="images/avatar_pixel_МС.png" alt=""><div class="card-info"><div class="label">Pixel Art</div><span class="tag">МС</span></div></div>
+      <div class="card" onclick="openLB('images/avatar_rpg_МС.png','RPG Guild — МС')"><img class="card-img" src="images/avatar_rpg_МС.png" alt=""><div class="card-info"><div class="label">RPG Guild</div><span class="tag">МС</span></div></div>
+      <div class="card" onclick="openLB('images/avatar_magic_МС.png','Магический — МС')"><img class="card-img" src="images/avatar_magic_МС.png" alt=""><div class="card-info"><div class="label">Магические символы</div><span class="tag">МС</span></div></div>
+      <div class="card" onclick="openLB('images/avatar_minimal_МС.png','Минимализм — МС')"><img class="card-img" src="images/avatar_minimal_МС.png" alt=""><div class="card-info"><div class="label">Минимализм</div><span class="tag">МС</span></div></div>
+    </div>
+  </section>
+
+  <!-- ── ФИЛЬТРЫ ── -->
+  <section id="filters" class="section">
+    <div class="section-header">
+      <div class="icon" style="background:#0a1a0a;">🎞️</div>
+      <div>
+        <h2>Цветовые фильтры</h2>
+        <p>Все фильтры реализованы вручную через <code>for x … for y … pixels[x, y]</code></p>
+      </div>
+    </div>
+    <div class="compare-grid">
+      <div class="card" onclick="openLB('images/filter_original.png','Оригинал')">
+        <img class="card-img" src="images/filter_original.png" alt="Original">
+        <div class="card-info"><div class="label">Оригинал</div><span class="tag">math.sin/cos</span></div>
+      </div>
+      <div class="card" onclick="openLB('images/filter_grayscale.png','Оттенки серого')">
+        <img class="card-img" src="images/filter_grayscale.png" alt="Grayscale">
+        <div class="card-info"><div class="label">Оттенки серого</div><span class="tag">0.299R + 0.587G + 0.114B</span></div>
+      </div>
+      <div class="card" onclick="openLB('images/filter_invert.png','Инверсия')">
+        <img class="card-img" src="images/filter_invert.png" alt="Invert">
+        <div class="card-info"><div class="label">Инверсия</div><span class="tag">255 − R, 255 − G, 255 − B</span></div>
+      </div>
+      <div class="card" onclick="openLB('images/filter_sepia.png','Сепия')">
+        <img class="card-img" src="images/filter_sepia.png" alt="Sepia">
+        <div class="card-info"><div class="label">Сепия</div><span class="tag">матрица 3×3, min(255, …)</span></div>
+      </div>
+      <div class="card" onclick="openLB('images/filter_pixelate.png','Пикселизация')">
+        <img class="card-img" src="images/filter_pixelate.png" alt="Pixelate">
+        <div class="card-info"><div class="label">Пикселизация</div><span class="tag">среднее по блоку 12×12</span></div>
+      </div>
+      <div class="card" onclick="openLB('images/filter_posterize.png','Постеризация')">
+        <img class="card-img" src="images/filter_posterize.png" alt="Posterize">
+        <div class="card-info"><div class="label">Постеризация</div><span class="tag">4 уровня / канал</span></div>
+      </div>
+      <div class="card" onclick="openLB('images/filter_chrome.png','Хром')">
+        <img class="card-img" src="images/filter_chrome.png" alt="Chrome">
+        <div class="card-info"><div class="label">Хром</div><span class="tag">яркость + холодный оттенок</span></div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  Практическая работа · Pillow · Python · PIL Image Generator
+</footer>
+
+<!-- ── LIGHTBOX ── -->
+<div id="lightbox" onclick="closeLB()">
+  <button id="lb-close" onclick="closeLB()">✕</button>
+  <img id="lb-img" src="" alt="">
+  <div id="lightbox-caption"></div>
+</div>
+
+<script>
+  function showSection(id, btn) {
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('visible'));
+    document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+    document.getElementById(id).classList.add('visible');
+    btn.classList.add('active');
+  }
+
+  function openLB(src, caption) {
+    const lb = document.getElementById('lightbox');
+    document.getElementById('lb-img').src = src;
+    document.getElementById('lightbox-caption').textContent = caption;
+    lb.classList.add('open');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeLB() {
+    document.getElementById('lightbox').classList.remove('open');
+    document.body.style.overflow = '';
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') closeLB();
+  });
+</script>
+</body>
+</html>
